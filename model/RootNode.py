@@ -5,7 +5,7 @@ from .xmltools import (
 	tostring,
 	new_mdo_xml,
 )
-from .enums import NodeType
+from .enums import NodeType, StorageType
 from .Node import Node
 from .StoreNode import StoreNode
 
@@ -33,10 +33,10 @@ class RootNode(Node):
 		ID = "root"
 
 		# Хранилища объектов
-		self.store_lang = StoreNode("⋮💬", "Языки", ID)
-		self.store_catalog = StoreNode("⋮📦", "Справочники", ID)
-		self.store_subsystem = StoreNode("⋮🗂️", "Подсистемы", ID)
-		self.store_commonmodule = StoreNode("⋮📃", "Общие модули", ID)
+		self.store_lang = StoreNode("⋮💬", "Языки", ID, StorageType.LANGUAGES)
+		self.store_catalog = StoreNode("⋮📦", "Справочники", ID, StorageType.CATALOGS)
+		self.store_subsystem = StoreNode("⋮🗂️", "Подсистемы", ID, StorageType.SUBSYSTEMS)
+		self.store_commonmodule = StoreNode("⋮📃", "Общие модули", ID, StorageType.COMMON_MODULES)
 
 		super().__init__(
 			ID,

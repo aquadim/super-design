@@ -35,6 +35,15 @@ class NodeType(Enum):
             NodeType.TABULAR_SECTION, "Табличная часть",
         )
 
+class StorageType(Enum):
+    CATALOGS = 0
+    LANGUAGES = 1
+    SUBSYSTEMS = 2
+    COMMON_MODULES = 3
+    ATTRIBUTES = 4
+    TABULAR_SECTIONS = 5
+    DOCUMENTS = 6
+
 class SourceCodeType(Enum):
     OBJECT = 0
     MANAGER = 1

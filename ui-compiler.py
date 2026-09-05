@@ -47,6 +47,7 @@ def entry_and_dots(label, bind, entry_is_always_inactive):
     entry_c = etree.SubElement(box_o, "child")
     entry_o = etree.SubElement(entry_c, "object", attrib={"class": "GtkEntry"})
     add_property(entry_o, "hexpand", "true")
+    add_property(entry_o, "css-classes", "dotentry-a")
     if entry_is_always_inactive:
         add_property(entry_o, "can-focus", "false")
 
@@ -54,6 +55,7 @@ def entry_and_dots(label, bind, entry_is_always_inactive):
     btn_c = etree.SubElement(box_o, "child")
     btn_o = etree.SubElement(btn_c, "object", attrib={"class": "GtkButton"})
     etree.SubElement(btn_o, "property", attrib={"name": "label"}).text = "..."
+    add_property(btn_o, "css-classes", "dotentry-b")
 
     return child
 
@@ -151,8 +153,11 @@ def objects_list(label, bind):
 
     heading_label(label, object)
 
+    frame_c = etree.SubElement(object, "child")
+    frame_o = etree.SubElement(frame_c, "object", attrib={"class": "GtkFrame"})
+
     # Коробка со списком и кнопкой "..."
-    box_c = etree.SubElement(object, "child")
+    box_c = etree.SubElement(frame_o, "child")
     box_o = etree.SubElement(box_c, "object", attrib={"class": "GtkBox", "id": bind})
     etree.SubElement(box_o, "property", attrib={"name": "orientation"}).text = "horizontal"
 

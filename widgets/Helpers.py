@@ -47,6 +47,40 @@ def get_name_factory(need_expander=True):
 
     return name_factory
 
+# setup колонки "Выбрано"
+def checkbox_factory_setup(_factory, list_item):
+    check = Gtk.CheckButton()
+    check.set_focusable(False)          # чтобы не перехватывать фокус
+    check.set_halign(Gtk.Align.CENTER)  # выравнивание по центру
+    list_item.set_child(check)
+
+# bind колонки "Выбрано"
+def checkbox_factory_bind(_factory, list_item):
+    tree_row = list_item.get_item()
+    row = tree_row.get_item()
+
+    check_button = list_item.get_child()
+    row.bind_property("active", check_button, "active", GObject.BindingFlags.SYNC_CREATE)
+
+    # Обработчик переключения галочки
+    def on_toggle(cb, row_):
+        is_active = cb.get_active()
+        
+        # Применяем значение ко всем подчиненным узлам
+        if row.inner_node.node_type == model.NodeType.STORAGE:
+            for child_row in row.children:
+                child_row.active = is_active
+
+    check_button.connect("toggled", on_toggle, row)
+    
+# Возвращает фабрику для выделения с помощью галочек
+def get_check_factory():
+    checkbox_factory = Gtk.SignalListItemFactory()
+    checkbox_factory.connect("setup", checkbox_factory_setup)
+    checkbox_factory.connect("bind", checkbox_factory_bind)
+
+    return checkbox_factory
+
 def create_gio_tree_model(item, user_data):
     # В узлах хранилища дети хранятся в Gio.ListStore
     # Благодаря этому, из приложения мы можем добавлять

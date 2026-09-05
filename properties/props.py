@@ -164,23 +164,19 @@ class Object:
         btn.connect("clicked", self.on_clicked)
 
 class ObjectsList:
-    def __init__(self, prop_name, obj, value, storage_node, non_null):
+    def __init__(self, prop_name, obj, value, storage_node):
         self.prop_name = prop_name
         self.obj = obj
         self.storage_node = storage_node
+        
         self.column_view = None
         self.window = None
-        self.non_null = non_null
-        
-        self.stored_items = Gio.ListStore.new(model.Node)
-        for item in value:
-            self.stored_items.append(item)
     
     def update_callback(self, new_value):
         setattr(self.obj, self.prop_name, new_value)
-        self.stored_items.remove_all()
-        for item in new_value:
-            self.stored_items.append(item)
+        if self.window != None:
+            self.window.close()
+            self.window = None
     
     def cancel_callback(self):
         self.window.close()
@@ -190,7 +186,7 @@ class ObjectsList:
         if self.window == None:
             self.window = widgets.get_multiple_object_selector(
                 self.storage_node,
-                self.non_null,
+                getattr(self.obj, self.prop_name),
                 self.update_callback, 
                 self.cancel_callback
             )
@@ -209,8 +205,11 @@ class ObjectsList:
         self.column_view.append_column(col_name)
 
         # Данные
+        root = Gio.ListStore.new(model.Node)
+        root.splice(0,0,getattr(self.obj, self.prop_name))
+
         tree_model = Gtk.TreeListModel.new(
-            root = self.stored_items,
+            root = root,
             passthrough = False,
             autoexpand = True,
             create_func = create_gio_tree_model,

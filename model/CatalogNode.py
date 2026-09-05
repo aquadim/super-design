@@ -1,6 +1,6 @@
 from .Node import Node
 from .StoreNode import StoreNode
-from .enums import NodeType
+from .enums import NodeType, StorageType
 import properties as p
 
 # Справочник
@@ -27,7 +27,7 @@ class CatalogNode(Node):
     ):
         ID = f"Catalog.{name}"
 
-        self.store_attribute = StoreNode("➖", "Реквизиты", ID)
+        self.store_attribute = StoreNode("➖", "Реквизиты", ID, StorageType.ATTRIBUTES)
 
         super().__init__(
             ID,
@@ -74,5 +74,5 @@ class CatalogNode(Node):
             p.SourceCode("ManagerModule", self, self.ManagerModule),
             p.SourceCode("ObjectModule", self, self.ObjectModule),
             p.Enum("SubordinationUse", self, self.SubordinationUse),
-            p.ObjectsList("Owners", self, self.Owners, configuration.store_catalog, False),
+            p.ObjectsList("Owners", self, self.Owners, configuration.store_catalog),
         ]

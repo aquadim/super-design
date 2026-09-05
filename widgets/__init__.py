@@ -6,7 +6,7 @@ from .PageModify import modify_page
 from .SubsystemContent import get_subsystem_content_tree
 from .AttributesPaned import get_attributes_paned
 from .LocalisedStringEditor import get_localised_string_editor
-from .ObjectSelector import get_single_object_selector
+from .ObjectSelector import get_single_object_selector, get_multiple_object_selector
 
 __all__ = [
 	"get_configuration_tree",
@@ -18,5 +18,6 @@ __all__ = [
 	"get_attributes_paned",
 	"get_localised_string_editor",
 	"get_single_object_selector",
+	"get_multiple_object_selector",
 ]
 

@@ -7,7 +7,7 @@ class StoreNode(Node):
     emoji = "📁"
     can_display_properties_page = False
 
-    def __init__(self, emoji, name, owner_node_id):
+    def __init__(self, emoji, name, owner_node_id, storage_type):
         super().__init__(
             owner_node_id+".Storage."+name,
             name,
@@ -16,6 +16,7 @@ class StoreNode(Node):
             NodeType.STORAGE,
             Gio.ListStore.new(Node)
         )
+        self.storage_type = storage_type
         self.emoji = emoji
         self.name_to_node = {}
 
