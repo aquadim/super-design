@@ -74,5 +74,5 @@ class CatalogNode(Node):
             p.SourceCode("ManagerModule", self, self.ManagerModule),
             p.SourceCode("ObjectModule", self, self.ObjectModule),
             p.Enum("SubordinationUse", self, self.SubordinationUse),
-            p.ObjectsList("Owners", self, self.Owners, configuration.store_catalog),
+            p.CatalogOwnersList(self, self.Owners, configuration.store_catalog),
         ]

@@ -115,8 +115,41 @@ def wrap_storage_recursive(node, stored_items, need_attributes):
         node in stored_items
     )
 
+def collect_selected_recursive(selected, list):
+    for item in list:
+        if item._active and item.inner_node.node_type != model.NodeType.STORAGE:
+            selected.append(item.inner_node)
+        collect_selected_recursive(selected, item.children)
+
+def on_done(src, ex):
+    root_model, validate_callback, update_callback, window = ex
+    
+    # сбор всех выбранных узлов конфигурации
+    selected = []
+    collect_selected_recursive(selected, root_model)
+    
+    ok, err_msg = validate_callback(selected)
+    if not ok:
+        # При валидации произошла ошибка, выдаём сообщение
+        alert_dialog = Gtk.AlertDialog()
+        alert_dialog.set_message(err_msg)
+        alert_dialog.set_buttons(["ОК"])
+        alert_dialog.show(window)
+        return
+
+    update_callback(selected)
+
 # stored_items - [model.Node]
-def get_multiple_object_selector(storage_node, stored_items, update_callback, cancel_callback, need_attributes = False):
+def get_multiple_object_selector(
+    storage_node,
+    stored_items,
+    update_callback,
+    validate_callback,
+    cancel_callback,
+    need_attributes = False):
+
+    window = Gtk.Window()
+    
     root_model = Gio.ListStore.new(WrapperNodeWithSelect)
     root_model.append(wrap_storage_recursive(storage_node, stored_items, need_attributes))
     
@@ -141,7 +174,6 @@ def get_multiple_object_selector(storage_node, stored_items, update_callback, ca
     column_view.set_model(selection)
     column_view.append_column(col_name)
     column_view.append_column(col_selected)
-    column_view.connect("activate", on_selected, update_callback)
 
     sw = Gtk.ScrolledWindow()
     sw.set_child(column_view)
@@ -153,7 +185,11 @@ def get_multiple_object_selector(storage_node, stored_items, update_callback, ca
     command_bar.add_css_class("p-3")
 
     select_current = Gtk.Button(label="Готово")
-    select_current.connect("clicked", lambda src : update_callback([]))
+    select_current.connect(
+        "clicked", 
+        on_done,
+        (root_model, validate_callback, update_callback, window)
+    )
     command_bar.append(select_current)
 
     cancel = Gtk.Button(label="Отмена")
@@ -164,7 +200,6 @@ def get_multiple_object_selector(storage_node, stored_items, update_callback, ca
     body.append(command_bar)
     body.append(sw)
 
-    window = Gtk.Window()
     close_window_on_esc(window)
     window.set_title("Выберите один или несколько объектов")
     window.set_child(body)

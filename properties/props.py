@@ -171,12 +171,18 @@ class ObjectsList:
         
         self.column_view = None
         self.window = None
+        self.display_data = Gio.ListStore.new(model.Node)
     
     def update_callback(self, new_value):
         setattr(self.obj, self.prop_name, new_value)
+        self.display_data.remove_all()
+        self.display_data.splice(0,0,new_value)
         if self.window != None:
             self.window.close()
             self.window = None
+    
+    def validate_callback(self, selected_nodes):
+        return (True,None)
     
     def cancel_callback(self):
         self.window.close()
@@ -188,6 +194,7 @@ class ObjectsList:
                 self.storage_node,
                 getattr(self.obj, self.prop_name),
                 self.update_callback, 
+                self.validate_callback,
                 self.cancel_callback
             )
         self.window.present()
@@ -205,11 +212,10 @@ class ObjectsList:
         self.column_view.append_column(col_name)
 
         # Данные
-        root = Gio.ListStore.new(model.Node)
-        root.splice(0,0,getattr(self.obj, self.prop_name))
+        self.display_data.splice(0,0,getattr(self.obj, self.prop_name))
 
         tree_model = Gtk.TreeListModel.new(
-            root = root,
+            root = self.display_data,
             passthrough = False,
             autoexpand = True,
             create_func = create_gio_tree_model,
@@ -219,6 +225,22 @@ class ObjectsList:
         self.column_view.set_model(selection)
 
         btn.connect("clicked", self.on_clicked)
+
+# Для списка владельцев справочников добавляем проверку что в списке
+# выбранного не находится сам же справочник
+class CatalogOwnersList(ObjectsList):
+    def __init__(self, obj, value, storage_node):
+        super().__init__("Owners", obj, value, storage_node)
+    
+    def validate_callback(self, selected_nodes):
+        if self.obj in selected_nodes:
+            return (
+                False,
+                f"Справочник {self.obj._Name} не может быть владельцем самого себя.\n"
+                f"Снимите выделение с объекта «{self.obj._Name}» и повторите попытку"
+            )
+        else:
+            return (True, None)
 
 # Булево
 # Привязывается к GtkCheckBox

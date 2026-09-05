@@ -60,7 +60,12 @@ def checkbox_factory_bind(_factory, list_item):
     row = tree_row.get_item()
 
     check_button = list_item.get_child()
-    row.bind_property("active", check_button, "active", GObject.BindingFlags.SYNC_CREATE)
+    row.bind_property(
+        "active",
+        check_button,
+        "active",
+        GObject.BindingFlags.BIDIRECTIONAL | GObject.BindingFlags.SYNC_CREATE
+    )
 
     # Обработчик переключения галочки
     def on_toggle(cb, row_):
