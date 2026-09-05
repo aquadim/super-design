@@ -237,7 +237,7 @@ class CatalogOwnersList(ObjectsList):
             return (
                 False,
                 f"Справочник {self.obj._Name} не может быть владельцем самого себя.\n"
-                f"Снимите выделение с объекта «{self.obj._Name}» и повторите попытку"
+                f"Снимите выделение с объекта «{self.obj._Name}» и повторите попытку."
             )
         else:
             return (True, None)
