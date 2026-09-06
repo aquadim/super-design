@@ -232,6 +232,9 @@ def parse_func_Catalog(configuration, obj_path, obj, props, ns):
         parse_localized_string(configuration.store_lang.children, props, "ExtendedListPresentation", ns),
         parse_localized_string(configuration.store_lang.children, props, "Explanation", ns),
         parse_enum(props, "SubordinationUse", ns, model.enums.SubordinationUse),
+        parse_bool(props, "Autonumbering", ns),
+        parse_bool(props, "CheckUnique", ns),
+        parse_enum(props, "CodeSeries", ns, model.enums.CodeSeries),
     )
     attributes = collect_attributes(configuration, obj, node, ns)
     if len(attributes) != 0:

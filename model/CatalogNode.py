@@ -24,6 +24,9 @@ class CatalogNode(Node):
         ExtendedListPresentation,
         Explanation,
         SubordinationUse,
+        Autonumbering,
+        CheckUnique,
+        CodeSeries,
     ):
         ID = f"Catalog.{name}"
 
@@ -51,6 +54,9 @@ class CatalogNode(Node):
         self.ExtendedListPresentation = ExtendedListPresentation
         self.Explanation = Explanation
         self.SubordinationUse = SubordinationUse
+        self.Autonumbering = Autonumbering
+        self.CheckUnique = CheckUnique
+        self.CodeSeries = CodeSeries
 
         # Устанавливается при загрузке программного кода
         self.ObjectModule = None
@@ -75,4 +81,7 @@ class CatalogNode(Node):
             p.SourceCode("ObjectModule", self, self.ObjectModule),
             p.Enum("SubordinationUse", self, self.SubordinationUse),
             p.CatalogOwnersList(self, self.Owners, configuration.store_catalog),
+            p.Bool("Autonumbering", self, self.Autonumbering),
+            p.Bool("CheckUnique", self, self.CheckUnique),
+            p.Enum("CodeSeries", self, self.CodeSeries),
         ]

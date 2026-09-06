@@ -59,6 +59,24 @@
             <property name="orientation">vertical</property>
             <property name="css-classes">p-3</property>
             <property name="spacing">8</property>
+            
+            <slot type="bool" label="Автонумерация" bind="Autonumbering"/>
+            <slot type="bool" label="Контроль уникальности" bind="CheckUnique"/>
+            <slot type="enum" src="CodeSeries" label="Серии кодов" bind="CodeSeries" />
+
+          </object>
+        </child>
+      </object>
+    </child>
+    <slot type="tab" label="Нумерация"/>
+
+    <child>
+      <object class="GtkScrolledWindow">
+        <child>
+          <object class="GtkBox">
+            <property name="orientation">vertical</property>
+            <property name="css-classes">p-3</property>
+            <property name="spacing">8</property>
             <slot type="bool" label="Иерархический" bind="Hierarchical"/>
             <child>
                 <object class="GtkBox" id="bind-to-Hierarchical">

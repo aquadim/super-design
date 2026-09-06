@@ -146,3 +146,16 @@ class SubordinationUse(Enum):
             SubordinationUse.ToFolders, "Группам",
             SubordinationUse.ToFoldersAndItems, "Группам и элементам",
         )
+
+class CodeSeries(Enum):
+    WholeCatalog = 0
+    WithinSubordination = 1
+    WithinOwnerSubordination = 3
+
+    def written(self):
+        return translate_enum(
+            self,
+            CodeSeries.WholeCatalog, "Во всём справочнике",
+            CodeSeries.WithinSubordination, "В пределах подчинения",
+            CodeSeries.WithinOwnerSubordination, "В пределах подчинения владельцу",
+        )
