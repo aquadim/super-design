@@ -1,69 +1,26 @@
 <interface>
-  <requires lib="gtk" version="4.0"/>
-  <object class="GtkNotebook" id="container">
-    <property name="tab-pos">left</property>
-
-    <child>
-      <object class="GtkScrolledWindow">
-        <child>
-          <object class="GtkBox">
-            <property name="orientation">vertical</property>
-            <property name="css-classes">p-3</property>
-            <property name="spacing">8</property>
-            <slot type="text" label="Имя" bind="name"/>
-            <slot type="localised" label="Синоним" bind="Synonym" />
-            <slot type="text" label="Комментарий" bind="Comment"/>
-            <slot type="enum" src="DefaultRunMode" label="Основной режим запуска" bind="DefaultRunMode"/>
-            <slot type="enum" src="ScriptVariant" label="Вариант встренного языка" bind="ScriptVariant"/>
-          </object>
-        </child>
-      </object>
-    </child>
-    <slot type="tab" label="Основное"/>
-
-    <child>
-      <object class="GtkScrolledWindow">
-        <child>
-          <object class="GtkBox">
-            <property name="orientation">vertical</property>
-            <property name="css-classes">p-3</property>
-            <slot type="text" label="Поставщик" bind="Vendor"/>
-            <slot type="text" label="Версия" bind="Version" />
-            <slot type="text" label="Адрес каталога обновлений" bind="UpdateCatalogAddress"/>
-          </object>
-        </child>
-      </object>
-    </child>
-    <slot type="tab" label="Разработка"/>
-
-    <child>
-      <object class="GtkScrolledWindow">
-        <child>
-          <object class="GtkBox">
-            <property name="spacing">8</property>
-            <property name="css-classes">p-3</property>
-            <slot type="object" label="Основной язык" bind="DefaultLanguage"/>
-          </object>
-        </child>
-      </object>
-    </child>
-    <slot type="tab" label="Представление"/>
-
-    <child>
-      <object class="GtkScrolledWindow">
-        <child>
-          <object class="GtkGrid">
-            <property name="row-spacing">8</property>
-            <property name="column-spacing">8</property>
-            <property name="css-classes">p-3</property>
-            <slot type="code" src="MANAGED_APPLICATION_MODULE" bind="ManagedApplicationModule" row="0" col="0"/>
-            <slot type="code" src="SESSION_MODULE" bind="SessionModule" row="0" col="1"/>
-            <slot type="code" src="EXTERNAL_CONNECTION_MODULE" bind="ExternalConnectionModule" row="0" col="2"/>
-          </object>
-        </child>
-      </object>
-    </child>
-    <slot type="tab" label="Программный код"/>
-
-  </object>
+	<requires lib="gtk" version="4.0"/>
+	<object class="GtkNotebook" id="container">
+		<property name="tab-pos">left</property>
+		<section tab-name="Основное">
+			<slot type="text" label="Имя" bind="name"/>
+			<slot type="localised" label="Синоним" bind="Synonym" />
+			<slot type="text" label="Комментарий" bind="Comment"/>
+			<slot type="enum" src="DefaultRunMode" label="Основной режим запуска" bind="DefaultRunMode"/>
+			<slot type="enum" src="ScriptVariant" label="Вариант встренного языка" bind="ScriptVariant"/>
+		</section>
+		<section tab-name="Разработка">
+			<slot type="text" label="Поставщик" bind="Vendor"/>
+			<slot type="text" label="Версия" bind="Version" />
+			<slot type="text" label="Адрес каталога обновлений" bind="UpdateCatalogAddress"/>
+		</section>
+		<section tab-name="Представление">
+			<slot type="object" label="Основной язык" bind="DefaultLanguage"/>
+		</section>
+		<section tab-name="Программный код">
+			<slot type="code" src="MANAGED_APPLICATION_MODULE" bind="ManagedApplicationModule" row="0" col="0"/>
+			<slot type="code" src="SESSION_MODULE" bind="SessionModule" row="0" col="1"/>
+			<slot type="code" src="EXTERNAL_CONNECTION_MODULE" bind="ExternalConnectionModule" row="0" col="2"/>
+		</section>
+	</object>
 </interface>

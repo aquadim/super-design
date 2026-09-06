@@ -6,6 +6,10 @@ import model
 def add_property(obj, name, value):
     etree.SubElement(obj, "property", attrib={"name": name}).text = value
 
+def add_single_css_class(obj, class_name):
+    style_o = etree.SubElement(obj, "style")
+    etree.SubElement(style_o, "class", attrib={"name": class_name})
+
 def heading_label(text, object):
     child_label = etree.SubElement(object, "child")
     object_label = etree.SubElement(child_label, "object", attrib={"class": "GtkLabel"})
@@ -47,7 +51,7 @@ def entry_and_dots(label, bind, entry_is_always_inactive):
     entry_c = etree.SubElement(box_o, "child")
     entry_o = etree.SubElement(entry_c, "object", attrib={"class": "GtkEntry"})
     add_property(entry_o, "hexpand", "true")
-    add_property(entry_o, "css-classes", "dotentry-a")
+    add_single_css_class(entry_o, "dotentry-a")
     if entry_is_always_inactive:
         add_property(entry_o, "can-focus", "false")
 
@@ -55,7 +59,7 @@ def entry_and_dots(label, bind, entry_is_always_inactive):
     btn_c = etree.SubElement(box_o, "child")
     btn_o = etree.SubElement(btn_c, "object", attrib={"class": "GtkButton"})
     etree.SubElement(btn_o, "property", attrib={"name": "label"}).text = "..."
-    add_property(btn_o, "css-classes", "dotentry-b")
+    add_single_css_class(btn_o, "dotentry-b")
 
     return child
 
@@ -235,6 +239,34 @@ def main():
             
             parent.replace(s, to_replace)
 
+        sections = et.findall(".//section")
+        for s in sections:
+
+            section_c = etree.Element("child")
+            section_o = etree.SubElement(section_c, "object", attrib={"class": "GtkScrolledWindow"})
+            
+            page_c = etree.SubElement(section_o, "child")
+            page_o = etree.SubElement(page_c, "object", attrib={"class": "GtkBox"})
+            add_property(page_o, "orientation", "vertical")
+            add_property(page_o, "spacing", "8")
+            
+            # css (.p-3)
+            add_single_css_class(page_o, "p-3")
+
+            # Имя вкладки
+            tab_c = etree.Element("child", attrib={"type": "tab"})
+            lbl_o = etree.SubElement(tab_c, "object", attrib={"class": "GtkLabel"})
+            add_property(lbl_o, "label", s.get("tab-name"))
+
+            notebook = s.getparent()
+            notebook.replace(s, section_c)
+
+            # Вставка имени вкладки
+            insert_index = notebook.index(section_c) + 1
+            notebook.insert(insert_index, tab_c)
+            
+            for child in list(s):
+                page_o.append(child)
         
         with open(compiled_fname, "wb") as f:
             f.write(etree.tostring(

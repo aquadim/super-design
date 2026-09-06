@@ -159,3 +159,25 @@ class CodeSeries(Enum):
             CodeSeries.WithinSubordination, "В пределах подчинения",
             CodeSeries.WithinOwnerSubordination, "В пределах подчинения владельцу",
         )
+
+class CodeType(Enum):
+    Number = 0
+    String = 1
+
+    def written(self):
+        return translate_enum(
+            self,
+            CodeType.Number, "Число",
+            CodeType.String, "Строка",
+        )
+
+class PresentationType(Enum):
+    AsCode = 0
+    AsDescription = 1
+
+    def written(self):
+        return translate_enum(
+            self,
+            PresentationType.AsCode, "В виде кода",
+            PresentationType.AsDescription, "В виде наименования",
+        )
