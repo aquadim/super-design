@@ -267,6 +267,21 @@ def parse_func_CommonModule(configuration, obj_path, obj, props, ns):
     return node
 
 
+# XML -> HTTP сервис
+def parse_func_HTTPService(configuration, obj_path, obj, props, ns):
+    node = model.HTTPServiceNode(
+        parse_string(props, "Name", ns),
+        parse_localized_string(configuration.store_lang.children, props, "Synonym", ns),
+        parse_string(props, "Comment", ns),
+        parse_string(props, "RootURL", ns),
+        parse_enum(props, "ReuseSessions", ns, model.enums.Use_DontUse_Auto),
+        parse_int(props, "SessionMaxAge", ns),
+    )
+
+    node.Module = model.LazySourceCode(get_module_path(obj_path), node, model.enums.SourceCodeType.MODULE)
+
+    return node
+
 # Строит модель конфигурации по выгрузке из XML файлов
 def xml_to_model(p):
     type_storage = model.TypeStorage()
@@ -358,6 +373,19 @@ def xml_to_model(p):
         ns
     )
     configuration.store_commonmodule.set_from_dict(common_modules)
+
+    # Загрузка HTTP сервисов
+    http_services_xml = get_dumped_objects(root_children, "HTTPService", ns)
+    http_services, _ = collect_objects(
+        p,
+        configuration,
+        "HTTPServices",
+        "HTTPService",
+        http_services_xml,
+        parse_func_HTTPService,
+        ns
+    )
+    configuration.store_http_service.set_from_dict(http_services)
 
     # Загрузка подсистем
     subsystems_xml = get_dumped_objects(root_children, "Subsystem", ns)

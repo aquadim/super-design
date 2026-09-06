@@ -1,0 +1,15 @@
+<interface>
+	<requires lib="gtk" version="4.0"/>
+	<object class="GtkNotebook" id="container">
+		<property name="tab-pos">left</property>
+		<section tab-name="Основное">
+			<slot type="text" label="Имя" bind="name"/>
+			<slot type="localised" label="Синоним" bind="Synonym" />
+			<slot type="text" label="Комментарий" bind="Comment"/>
+			<slot type="text" label="Корневой URL" bind="RootURL"/>
+            <slot type="enum" src="Use_DontUse_Auto" label="Повторное использование сеансов" bind="ReuseSessions"/>
+            <slot type="num" label="Время жизни сеанса" min="0.00" bind="SessionMaxAge"/>
+            <slot type="code" src="MODULE" bind="Module" row="0" col="0"/>
+		</section>
+	</object>
+</interface>

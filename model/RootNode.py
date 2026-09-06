@@ -37,7 +37,8 @@ class RootNode(Node):
 		self.store_catalog = StoreNode("⋮📦", "Справочники", ID, StorageType.CATALOGS)
 		self.store_subsystem = StoreNode("⋮🗂️", "Подсистемы", ID, StorageType.SUBSYSTEMS)
 		self.store_commonmodule = StoreNode("⋮📃", "Общие модули", ID, StorageType.COMMON_MODULES)
-
+		self.store_http_service = StoreNode("⋮\N{GLOBE WITH MERIDIANS}", "HTTP сервисы", ID, StorageType.HTTP_SERVICES)
+		
 		super().__init__(
 			ID,
 			Name,
@@ -49,6 +50,7 @@ class RootNode(Node):
 				self.store_commonmodule,
 				self.store_lang,
 				self.store_catalog,
+				self.store_http_service,
 			]
 		)
 		self.IncludeHelpInContents = IncludeHelpInContents
