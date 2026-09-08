@@ -5,6 +5,7 @@ from .RootNode import RootNode
 from .LanguageNode import LanguageNode
 from .CatalogNode import CatalogNode
 from .HTTPService import HTTPServiceNode
+from .AttributeNode import AttributeNode
 
 __all__ = [
     "StoreNode",
@@ -12,4 +13,5 @@ __all__ = [
     "LanguageNode",
     "CatalogNode",
     "HTTPServiceNode",
+    "AttributeNode",
 ]

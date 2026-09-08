@@ -1,0 +1,19 @@
+<interface>
+	<requires lib="gtk" version="4.0"/>
+	<object class="GtkBox" id="attribute-properties">
+		<property name="orientation">vertical</property>
+		<property name="spacing">16</property>
+		<property name="margin-start">16</property>
+		<property name="margin-end">16</property>
+
+		<section-frame tab-name="Основное">
+			<slot type="text" label="Имя" bind="name"/>
+			<slot type="localised" label="Синоним" bind="Synonym" />
+			<slot type="text" label="Комментарий" bind="Comment"/>
+		</section-frame>
+
+		<section-frame tab-name="Представление">
+			<slot type="bool" label="Режим пароля" bind="PasswordMode"/>
+		</section-frame>
+	</object>
+</interface>

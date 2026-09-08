@@ -7,7 +7,7 @@ class Node(GObject.Object):
     emoji = "👽"
     can_display_properties_page = False
 
-    def __init__(self, id, Name, Synonym, Comment, node_type, children=[]):
+    def __init__(self, id: str, Name, Synonym, Comment, node_type, children=[]):
         super().__init__()
         self.id = id
         self._Name = Name

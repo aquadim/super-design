@@ -181,6 +181,59 @@ def objects_list(label, bind):
 
     return child
 
+def attributes():
+    child = etree.Element("child")
+    object = etree.SubElement(child, "object", attrib={"class": "GtkBox"})
+    add_property(object, "orientation", "vertical")
+    heading_label("Реквизиты", object)
+
+    # Рамка
+    frame_c = etree.SubElement(object, "child")
+    frame_o = etree.SubElement(frame_c, "object", attrib={"class": "GtkFrame"})
+
+    # Командная панель + окна
+    box_c = etree.SubElement(frame_o, "child")
+    box_o = etree.SubElement(box_c, "object", attrib={"class": "GtkBox"})
+    add_property(box_o, "orientation", "vertical")
+
+    # Командная панель
+    command_bar_c = etree.SubElement(box_o, "child")
+    command_bar_o = etree.SubElement(command_bar_c, "object", attrib={"class": "GtkBox"})
+    add_property(command_bar_o, "orientation", "horizontal")
+    add_property(command_bar_o, "spacing", "8")
+    add_single_css_class(command_bar_o, "p-3")
+
+    # "Добавить реквизит"
+    add_btn_c = etree.SubElement(command_bar_o, "child")
+    add_btn_o = etree.SubElement(add_btn_c, "object", attrib={"class": "GtkButton", "id": "add-attr"})
+    add_property(add_btn_o, "icon-name", "list-add")
+    add_property(add_btn_o, "tooltip-text", "Добавить реквизит")
+
+    # "Удалить реквизит"
+    del_btn_c = etree.SubElement(command_bar_o, "child")
+    del_btn_o = etree.SubElement(del_btn_c, "object", attrib={"class": "GtkButton", "id": "del-attr"})
+    add_property(del_btn_o, "icon-name", "list-remove")
+    add_property(del_btn_o, "tooltip-text", "Удалить реквизит")
+
+    # Панель с двумя окнами
+    paned_c = etree.SubElement(box_o, "child")
+    paned_o = etree.SubElement(paned_c, "object", attrib={"class": "GtkPaned"})
+    add_property(paned_o, "orientation", "horizontal")
+
+    # Список реквизитов
+    start_child = etree.SubElement(paned_o, "property", attrib={"name": "start-child"})
+    sw_list = etree.SubElement(start_child, "object", attrib={"class": "GtkScrolledWindow", "id": "attributes"})
+    add_property(sw_list, "width-request", "256")
+    add_property(sw_list, "height-request", "512")
+
+    # Свойства выбранного реквизита
+    end_child = etree.SubElement(paned_o, "property", attrib={"name": "end-child"})
+    sw_props = etree.SubElement(end_child, "object", attrib={"class": "GtkScrolledWindow", "id": "properties"})
+    add_property(sw_props, "width-request", "256")
+    add_property(sw_props, "height-request", "512")
+
+    return child
+
 def main():
     files = os.listdir("./ui/properties/")
     for f in files:
@@ -237,6 +290,10 @@ def main():
                     s.get("step"),
                 )
             
+            elif slot_type == "attributes":
+                # Реквизиты
+                to_replace = attributes()
+            
             parent.replace(s, to_replace)
 
         sections = et.findall(".//section")
@@ -267,6 +324,29 @@ def main():
             
             for child in list(s):
                 page_o.append(child)
+
+        sections_frame = et.findall(".//section-frame")
+        for s in sections_frame:
+            section_c = etree.Element("child")
+            section_o = etree.SubElement(section_c, "object", attrib={"class": "GtkFrame"})
+            
+            page_c = etree.SubElement(section_o, "child")
+            page_o = etree.SubElement(page_c, "object", attrib={"class": "GtkBox"})
+            add_property(page_o, "orientation", "vertical")
+            add_property(page_o, "spacing", "8")
+
+            # Имя группы
+            lbl_c = etree.SubElement(page_o, "child")
+            lbl_o = etree.SubElement(lbl_c, "object", attrib={"class": "GtkLabel"})
+            add_property(lbl_o, "label", s.get("tab-name"))
+            add_property(lbl_o, "justify", "left")
+
+            notebook = s.getparent()
+            notebook.replace(s, section_c)
+            
+            for child in list(s):
+                page_o.append(child)
+        
         
         with open(compiled_fname, "wb") as f:
             f.write(etree.tostring(

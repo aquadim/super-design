@@ -189,7 +189,7 @@ class SuperDesign(Gtk.Application):
         window.present()
 
     def debug_action(self):
-        self.open_properties(self.configuration.store_catalog.name_to_node["ДополнительныеОтчетыИОбработки"])
+        self.open_properties(self.configuration.store_catalog.name_to_node["УИ_Алгоритмы"])
 
 
 app = SuperDesign()

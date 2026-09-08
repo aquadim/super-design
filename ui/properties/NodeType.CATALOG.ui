@@ -19,8 +19,9 @@
 			<slot type="enum" src="SubordinationUse" label="Использование подчинения" bind="SubordinationUse" />
 		</section>
 		<section tab-name="Данные">
+			<slot type="attributes"/>
 			<slot type="num" label="Длина кода" min="0.00" max="50.00" bind="CodeLength"/>
-			<slot type="num" label="Длина наиенования" min="0.00" max="99.00" bind="DescriptionLength"/>
+			<slot type="num" label="Длина наименования" min="0.00" max="99.00" bind="DescriptionLength"/>
 			<slot type="enum" src="CodeType" label="Тип кода" bind="CodeType" />
 			<slot type="enum" src="PresentationType" label="Основное представление" bind="DefaultPresentation" />
 		</section>

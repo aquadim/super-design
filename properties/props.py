@@ -12,12 +12,16 @@ class BindText:
         self.prop_name = prop_name
         self.obj = obj
         self.value = value
+        self.binding = None
     
     def bind(self, builder, app):
         w = builder.get_object(self.prop_name)
         buf = Gtk.EntryBuffer.new(self.value, -1)
         w.set_buffer(buf)
-        w.bind_property('text', self.obj, self.prop_name, GObject.BindingFlags.SYNC_CREATE)
+        self.binding = w.bind_property('text', self.obj, self.prop_name, GObject.BindingFlags.SYNC_CREATE)
+
+    def unbind(self):
+        self.binding.unbind()
 
 # Локализованная строка
 # Привязывается к контейнеру (GtkBox)
@@ -26,8 +30,13 @@ class Localised:
         self.prop_name = prop_name
         self.obj = obj
         self.languages_store_node = languages_store_node
+
+        self.entry = None
         self.window = None
+        self.btn = None
+        
         self.is_big = is_big
+        self.signal_id = 0
     
     # Функция обратного вызова для обновления значения в поле ввода
     def update_callback(self, new_value):
@@ -58,10 +67,13 @@ class Localised:
 
         box = builder.get_object(self.prop_name)
         self.entry = box.get_first_child()
-        btn = self.entry.get_next_sibling()
+        self.btn = self.entry.get_next_sibling()
         
         self.update_callback(getattr(self.obj, self.prop_name, {}))
-        btn.connect("clicked", on_clicked)
+        self.signal_id = self.btn.connect("clicked", on_clicked)
+
+    def unbind(self):
+        self.btn.disconnect(self.signal_id)
 
 # Просто текст
 # Привязывается к GtkEntry
@@ -70,14 +82,19 @@ class Text:
         self.prop_name = prop_name
         self.obj = obj
         self.value = value
+        self.signal_id = 0
+        self.entry = None
     
     def bind(self, builder, app):
         def on_focus_change(src, ex):
             setattr(self.obj, self.prop_name, src.get_buffer().get_text())
-        w = builder.get_object(self.prop_name)
+        self.entry = builder.get_object(self.prop_name)
         buf = Gtk.EntryBuffer.new(self.value, -1)
-        w.set_buffer(buf)
-        w.connect("notify::has-focus", on_focus_change)
+        self.entry.set_buffer(buf)
+        self.entry.connect("notify::has-focus", on_focus_change)
+
+    def unbind(self):
+        self.entry.disconnect(self.signal_id)
 
 # Исходный код
 # Привязывается к GtkButton
@@ -249,13 +266,19 @@ class Bool:
         self.prop_name = prop_name
         self.obj = obj
         self.value = value
+
+        self.checkbutton = None
+        self.signal_id = 0
     
     def bind(self, builder, app):
         def on_activate(src, ex):
             setattr(self.obj, self.prop_name, src.get_active())
-        w = builder.get_object(self.prop_name)
-        w.set_active(self.value)
-        w.connect("activate", on_activate)
+        self.checkbutton = builder.get_object(self.prop_name)
+        self.checkbutton.set_active(self.value)
+        self.checkbutton.connect("activate", on_activate)
+
+    def unbind(self):
+        self.checkbutton.disconnect(self.signal_id)
 
 # Число
 # Привязывается к GtkSpinButton
@@ -272,14 +295,84 @@ class Num:
         w.set_value(self.value)
         w.connect("value-changed", on_activate)
 
-# Свойство реквизитов
-class AttributesProperty():
-    def __init__(self, category, obj, prop_name, default_value):
-        super().__init__(category, obj, prop_name, default_value)
+class AttributeSelectedEventData:
+    __slots__ = ("app",)
+    def __init__(self, app):
+        self.app = app
 
-    def build_gtk_widget(self, root_node, app):
-        paned = widgets.get_attributes_paned(self.value, app.id_to_binding)
-        return paned
+# Свойство реквизитов
+class Attributes:
+    def __init__(self, obj, default_value):
+        self.obj = obj
+        self.value = default_value
+        
+        self.builder_for_attribute = None
+        
+        # Свойства, которые были выбраны в прошлый раз
+        # Необходимо для очистки обработчиков сигналов и привязок данных для работы
+        # с новым выбранным реквизитом
+        self.old_properties = [] 
+
+    def on_attribute_selected(self, view, pos, ev_data):
+        selection_model = view.get_model()
+        row = selection_model.get_selected_item()
+        if row == None:
+            return
+        attribute = row.get_item()
+        self.bind_properties_of_selected_attribute(attribute, ev_data.app)
+
+    def bind_properties_of_selected_attribute(self, attribute, app):
+        # Отвязка существующих привязок данных
+        for p in self.old_properties:
+            p.unbind()
+
+        # Привязка новых данных
+        attribute_properties = attribute.get_properties(app.configuration)
+        for p in attribute_properties:
+            p.bind(self.builder_for_attribute, app)
+
+        self.old_properties = attribute_properties
+
+    def bind(self, builder, app):
+        w1 = builder.get_object("attributes")
+        w2 = builder.get_object("properties")
+
+        # Управление списком реквизитов
+        # Колонка "Имя"
+        col_name = Gtk.ColumnViewColumn(title="Имя", factory=get_name_factory(False))
+        col_name.set_expand(True)
+
+        # Заполнение данными
+        tree_model = Gtk.TreeListModel.new(
+            root = self.value,
+            passthrough = False,
+            autoexpand = True,
+            create_func = create_gio_tree_model,
+            user_data = None
+        )
+        selection = Gtk.SingleSelection(model=tree_model)
+        
+        col_view = Gtk.ColumnView()
+        col_view.append_column(col_name)
+        col_view.set_single_click_activate(True)
+        col_view.set_model(selection)
+        col_view.connect(
+            "activate",
+            self.on_attribute_selected,
+            AttributeSelectedEventData(app)
+        )
+
+        w1.set_child(col_view)
+
+        # Управление свойствами одного реквизита
+        self.builder_for_attribute = Gtk.Builder.new_from_resource(
+            "/com/super/design/ui/properties/AttributeProperties.compiled.ui"
+        )
+        prop_view = self.builder_for_attribute.get_object("attribute-properties")
+        w2.set_child(prop_view)
+
+        # Привязка данных изначально выбранного реквизита
+        self.bind_properties_of_selected_attribute(self.value[0], app)
 
 # Свойство состава подсистемы
 class SubsystemContentProperty():

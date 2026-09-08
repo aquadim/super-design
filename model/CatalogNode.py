@@ -84,4 +84,5 @@ class CatalogNode(Node):
             p.Bool("Autonumbering", self, self.Autonumbering),
             p.Bool("CheckUnique", self, self.CheckUnique),
             p.Enum("CodeSeries", self, self.CodeSeries),
+            p.Attributes(self, self.store_attribute.children),
         ]

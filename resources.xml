@@ -5,9 +5,13 @@
     <file preprocess="xml-stripblanks">ui/menu.ui</file>
     <file>ui/app.css</file>
 
+    <!--Свойства объектов-->
     <file preprocess="xml-stripblanks">ui/properties/NodeType.CONFIGURATION.compiled.ui</file>
     <file preprocess="xml-stripblanks">ui/properties/NodeType.LANGUAGE.compiled.ui</file>
     <file preprocess="xml-stripblanks">ui/properties/NodeType.CATALOG.compiled.ui</file>
     <file preprocess="xml-stripblanks">ui/properties/NodeType.HTTP_SERVICE.compiled.ui</file>
+
+    <!--Свойства реквизитов-->
+    <file preprocess="xml-stripblanks">ui/properties/AttributeProperties.compiled.ui</file>
   </gresource>
 </gresources>

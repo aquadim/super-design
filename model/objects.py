@@ -130,38 +130,3 @@ class CommonModuleNode(Node):
                 "Модуль"
             ),
         ]
-
-
-
-
-
-# Реквизит
-class AttributeNode(Node):
-    emoji = '➖'
-    can_display_properties_page = False
-
-    def __init__(
-        self,
-        name,
-        Synonym,
-        Comment,
-        ParentNode,
-        Type,
-        PasswordMode,
-    ):
-        super().__init__(
-            f"{ParentNode.id}.Attribute.{name}",
-            name,
-            Synonym,
-            Comment,
-            NodeType.ATTRIBUTE,
-            []
-        )
-        self.ParentNode = ParentNode
-        self.Type = Type
-        self.PasswordMode = PasswordMode
-
-    def get_properties(self):
-        return super().get_properties() + [
-            properties.BoolProperty(CategoryType.NO, self, "PasswordMode", self.value, "Режим пароля"),
-        ]
