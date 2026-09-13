@@ -268,7 +268,7 @@ def main():
                 # Перечисление
                 to_replace = enum(s.get("label"), s.get("src"), s.get("bind"))
             
-            elif slot_type == "object":
+            elif slot_type == "object" or slot_type == "type":
                 # Объект конфигурации
                 to_replace = entry_and_dots(s.get("label"), s.get("bind"), True)
             
@@ -329,6 +329,7 @@ def main():
         for s in sections_frame:
             section_c = etree.Element("child")
             section_o = etree.SubElement(section_c, "object", attrib={"class": "GtkFrame"})
+            add_single_css_class(section_o, "p-2")
             
             page_c = etree.SubElement(section_o, "child")
             page_o = etree.SubElement(page_c, "object", attrib={"class": "GtkBox"})
@@ -339,7 +340,7 @@ def main():
             lbl_c = etree.SubElement(page_o, "child")
             lbl_o = etree.SubElement(lbl_c, "object", attrib={"class": "GtkLabel"})
             add_property(lbl_o, "label", s.get("tab-name"))
-            add_property(lbl_o, "justify", "left")
+            add_property(lbl_o, "halign", "start")
 
             notebook = s.getparent()
             notebook.replace(s, section_c)

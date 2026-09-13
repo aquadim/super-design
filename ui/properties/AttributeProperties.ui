@@ -10,6 +10,7 @@
 			<slot type="text" label="Имя" bind="name"/>
 			<slot type="localised" label="Синоним" bind="Synonym" />
 			<slot type="text" label="Комментарий" bind="Comment"/>
+			<slot type="type" label="Тип объекта" bind="Type"/>
 		</section-frame>
 
 		<section-frame tab-name="Представление">

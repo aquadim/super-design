@@ -32,6 +32,8 @@ class AttributeNode(Node):
         self.PasswordMode = PasswordMode
 
     def get_properties(self, configuration):
+        print(self.Type)
         return super().get_properties(configuration) + [
+            p.ObjType("Type", self, self.Type),
             p.Bool("PasswordMode", self, self.PasswordMode),
         ]

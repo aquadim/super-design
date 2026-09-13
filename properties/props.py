@@ -91,7 +91,7 @@ class Text:
         self.entry = builder.get_object(self.prop_name)
         buf = Gtk.EntryBuffer.new(self.value, -1)
         self.entry.set_buffer(buf)
-        self.entry.connect("notify::has-focus", on_focus_change)
+        self.signal_id = self.entry.connect("notify::has-focus", on_focus_change)
 
     def unbind(self):
         self.entry.disconnect(self.signal_id)
@@ -103,12 +103,17 @@ class SourceCode():
         self.prop_name = prop_name
         self.obj = obj
         self.value = value
+        self.signal_id = 0
+        self.btn = None
 
     def bind(self, builder, app):
         def on_click(src, value):
             app.open_code(value)
-        w = builder.get_object(self.prop_name)
-        w.connect("clicked", on_click, self.value)
+        self.btn = builder.get_object(self.prop_name)
+        self.signal_id = self.btn.connect("clicked", on_click, self.value)
+
+    def unbind(self):
+        self.btn.disconnect(self.signal_id)
 
 # Перечисление
 # Пока никуда не привязывается
@@ -117,6 +122,8 @@ class Enum:
         self.prop_name = prop_name
         self.obj = obj
         self.value = value
+        self.signal_id = 0
+        self.dropdown = None
     
     def on_selected(self, src, _):
         selected_pos = src.get_selected()
@@ -124,13 +131,16 @@ class Enum:
         setattr(self.obj, self.prop_name, list(enum_type)[selected_pos])
     
     def bind(self, builder, app):
-        w = builder.get_object(self.prop_name)
+        self.dropdown = builder.get_object(self.prop_name)
 
         # Установка изначального значения
         member = getattr(self.obj, self.prop_name)
-        w.set_selected(member.value)
+        self.dropdown.set_selected(member.value)
 
-        w.connect("notify::selected", self.on_selected)
+        self.signal_id = self.dropdown.connect("notify::selected", self.on_selected)
+
+    def unbind(self):
+        self.dropdown.disconnect(self.signal_id)
 
 # Объект конфигурации
 class Object:
@@ -140,8 +150,10 @@ class Object:
         self.value = value
         self.storage_node = storage_node
         self.entry = None
+        self.btn = None
         self.window = None
         self.non_null = non_null
+        self.signal_id = 0
     
     # Функция обратного вызова для обновления значения
     def update_callback(self, new_value):
@@ -175,20 +187,26 @@ class Object:
     def bind(self, builder, app):
         box = builder.get_object(self.prop_name)
         self.entry = box.get_first_child()
-        btn = self.entry.get_next_sibling()
+        self.btn = self.entry.get_next_sibling()
         
         self.update_callback(self.value)
-        btn.connect("clicked", self.on_clicked)
+        self.signal_id = self.btn.connect("clicked", self.on_clicked)
+
+    def unbind(self):
+        self.btn.disconnect(self.signal_id)
 
 class ObjectsList:
     def __init__(self, prop_name, obj, value, storage_node):
         self.prop_name = prop_name
         self.obj = obj
         self.storage_node = storage_node
+        self.display_data = Gio.ListStore.new(model.Node)
         
         self.column_view = None
         self.window = None
-        self.display_data = Gio.ListStore.new(model.Node)
+        self.btn = None
+        
+        self.signal_id = 0
     
     def update_callback(self, new_value):
         setattr(self.obj, self.prop_name, new_value)
@@ -221,7 +239,7 @@ class ObjectsList:
         box = builder.get_object(self.prop_name)
         sw = box.get_first_child()
         self.column_view = sw.get_first_child()
-        btn = sw.get_next_sibling()
+        self.btn = sw.get_next_sibling()
         
         # Создание колонки "Имя"
         col_name = Gtk.ColumnViewColumn(title="Имя", factory=get_name_factory(False))
@@ -241,7 +259,10 @@ class ObjectsList:
         selection = Gtk.SingleSelection(model=tree_model)
         self.column_view.set_model(selection)
 
-        btn.connect("clicked", self.on_clicked)
+        self.signal_id = self.btn.connect("clicked", self.on_clicked)
+    
+    def unbind(self):
+        self.btn.disconnect(self.signal_id)
 
 # Для списка владельцев справочников добавляем проверку что в списке
 # выбранного не находится сам же справочник
@@ -275,7 +296,7 @@ class Bool:
             setattr(self.obj, self.prop_name, src.get_active())
         self.checkbutton = builder.get_object(self.prop_name)
         self.checkbutton.set_active(self.value)
-        self.checkbutton.connect("activate", on_activate)
+        self.signal_id = self.checkbutton.connect("activate", on_activate)
 
     def unbind(self):
         self.checkbutton.disconnect(self.signal_id)
@@ -287,13 +308,20 @@ class Num:
         self.prop_name = prop_name
         self.obj = obj
         self.value = value
+
+        self.spin_button = None
+        
+        self.signal_id = 0
     
     def bind(self, builder, app):
         def on_activate(src):
             setattr(self.obj, self.prop_name, src.get_value())
-        w = builder.get_object(self.prop_name)
-        w.set_value(self.value)
-        w.connect("value-changed", on_activate)
+        self.spin_button = builder.get_object(self.prop_name)
+        self.spin_button.set_value(self.value)
+        self.signal_id = self.spin_button.connect("value-changed", on_activate)
+
+    def unbind(self):
+        self.spin_button.disconnect(self.signal_id)
 
 class AttributeSelectedEventData:
     __slots__ = ("app",)
@@ -373,6 +401,97 @@ class Attributes:
 
         # Привязка данных изначально выбранного реквизита
         self.bind_properties_of_selected_attribute(self.value[0], app)
+    
+    def unbind(self):
+        # Реализация не требуется
+        pass
+
+class ObjType:
+    def __init__(self, prop_name, obj, value):
+        self.prop_name = prop_name
+        self.obj = obj
+        self.value = value
+        
+        self.entry = None
+        self.window = None
+        self.btn = None
+        
+        self.signal_id = 0
+
+    def set_entry_text(self, new_text):
+        self.entry.set_text(new_text)
+    
+    def update_callback(self, new_value):
+        setattr(self.obj, self.prop_name, new_value)
+        self.display_data.remove_all()
+        self.display_data.splice(0,0,new_value)
+        if self.window != None:
+            self.window.close()
+            self.window = None
+    
+    def validate_callback(self, selected_nodes):
+        return (True,None)
+    
+    def cancel_callback(self):
+        self.window.close()
+        self.window = None
+
+    def on_clicked(self, src):
+        if self.window == None:
+            self.window = widgets.get_multiple_object_selector(
+                self.storage_node,
+                getattr(self.obj, self.prop_name),
+                self.update_callback, 
+                self.validate_callback,
+                self.cancel_callback
+            )
+        self.window.present()
+    
+    def bind(self, builder, app):
+        # Получение виджетов
+        # def on_clicked(src):
+        #     if self.window == None:
+        #         self.window = widgets.get_localised_string_editor(
+        #             getattr(self.obj, self.prop_name, {}),
+        #             app.configuration.store_lang,
+        #             self.is_big,
+        #             self.update_callback,
+        #             self.cancel_callback
+        #         )
+        #     self.window.present()
+
+        box = builder.get_object(self.prop_name)
+        self.entry = box.get_first_child()
+        self.btn = self.entry.get_next_sibling()
+        
+        self.set_entry_text(self.value.nice_name())
+        # self.signal_id = self.btn.connect("clicked", on_clicked)
+        # sw = box.get_first_child()
+        # self.column_view = sw.get_first_child()
+        # self.btn = sw.get_next_sibling()
+        
+        # # Создание колонки "Имя"
+        # col_name = Gtk.ColumnViewColumn(title="Имя", factory=get_name_factory(False))
+        # col_name.set_expand(True)
+        # self.column_view.append_column(col_name)
+
+        # # Данные
+        # self.display_data.splice(0,0,getattr(self.obj, self.prop_name))
+
+        # tree_model = Gtk.TreeListModel.new(
+        #     root = self.display_data,
+        #     passthrough = False,
+        #     autoexpand = True,
+        #     create_func = create_gio_tree_model,
+        #     user_data = None
+        # )
+        # selection = Gtk.SingleSelection(model=tree_model)
+        # self.column_view.set_model(selection)
+
+        # self.signal_id = self.btn.connect("clicked", self.on_clicked)
+    
+    def unbind(self):
+        pass
 
 # Свойство состава подсистемы
 class SubsystemContentProperty():

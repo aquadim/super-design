@@ -22,6 +22,7 @@ class NodeType(Enum):
     DOCUMENT = 8
     TABULAR_SECTION = 9
     HTTP_SERVICE = 10
+    DEFINED_TYPE = 11
 
     def written(self):
         return translate_enum(
@@ -35,6 +36,7 @@ class NodeType(Enum):
             NodeType.DOCUMENT, "Документ",
             NodeType.TABULAR_SECTION, "Табличная часть",
             NodeType.HTTP_SERVICE, "HTTP-сервис",
+            NodeType.DEFINED_TYPE, "Определяемый тип",
         )
 
 class StorageType(Enum):
@@ -46,6 +48,7 @@ class StorageType(Enum):
     TABULAR_SECTIONS = 5
     DOCUMENTS = 6
     HTTP_SERVICES = 7
+    DEFINED_TYPES = 8
 
 class SourceCodeType(Enum):
     OBJECT = 0
@@ -188,12 +191,12 @@ class PresentationType(Enum):
 class Use_DontUse_Auto(Enum):
     Use = 0
     DontUse = 1
-    Auto = 2
+    AutoUse = 2
 
     def written(self):
         return translate_enum(
             self,
             Use_DontUse_Auto.Use, "Использовать",
             Use_DontUse_Auto.DontUse, "Не использовать",
-            Use_DontUse_Auto.Auto, "Автоматически",
+            Use_DontUse_Auto.AutoUse, "Использовать автоматически",
         )

@@ -22,7 +22,7 @@ class SuperDesign(Gtk.Application):
         Gio.resources_register(resource)
 
         # Сборка модели
-        self.configuration = loading.xml_to_model(Path("/home/kor/code/super/example/"))
+        self.configuration, self.type_storage = loading.xml_to_model(Path("/home/kor/code/super/example/"))
 
         self.notebook = None
         self.connect("activate", self.on_activate)
@@ -189,7 +189,7 @@ class SuperDesign(Gtk.Application):
         window.present()
 
     def debug_action(self):
-        self.open_properties(self.configuration.store_catalog.name_to_node["УИ_Алгоритмы"])
+        self.open_properties(self.configuration.store_catalog.name_to_node["ВетеринарноСопроводительныйДокументВЕТИС"])
 
 
 app = SuperDesign()

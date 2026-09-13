@@ -6,6 +6,7 @@ from .LanguageNode import LanguageNode
 from .CatalogNode import CatalogNode
 from .HTTPService import HTTPServiceNode
 from .AttributeNode import AttributeNode
+from .DefinedType import DefinedTypeNode
 
 __all__ = [
     "StoreNode",
@@ -14,4 +15,5 @@ __all__ = [
     "CatalogNode",
     "HTTPServiceNode",
     "AttributeNode",
+    "DefinedTypeNode",
 ]

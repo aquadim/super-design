@@ -3,6 +3,7 @@ from lxml import etree as ET
 import model
 import os
 from pathlib import Path
+import logging as l
 
 
 # Возвращает все объекты указанного класса из Configuration.xml
@@ -82,7 +83,11 @@ def parse_localized_string(language_collection, props_obj, tag_name, ns):
 # Возвращает значение перечисления свойства
 def parse_enum(props_obj, tag_name, ns, enum_class):
     value = props_obj.find(f"md:{tag_name}", ns).text
-    return enum_class.__members__[value]
+    try:
+        return enum_class.__members__[value]
+    except KeyError:
+        l.error(f"Не распознан вариант {value} перечисления {enum_class}")
+        return None
 
 def parse_object(props_obj, tag_name, ns, storage_node):
     value = props_obj.find(f"md:{tag_name}", ns).text
@@ -95,32 +100,77 @@ def parse_multiple_objects(props_obj, tag_name, ns, storage):
     items = values.findall("xr:Item", ns)
     parsed = []
     for item in items:
-        _, name = item.text.split(".")
-        parsed.append(storage[name])
+        parts = item.text.split(".")
+        if parts[0] == "Catalog":
+            parsed.append(storage[parts[1]])
+        else:
+            l.warn(f"STUB: загружать {parts[0]} во владельцах справочника")
     return parsed
 
+def parse_type(props_obj, tag_name, type_storage, ns):
+    type_obj = props_obj.find(f"md:{tag_name}", ns)
+    type_xml = type_obj.find("v8:Type", ns)
+    if type_xml == None:
+        type_xml = type_obj.find("v8:TypeSet", ns)
+    if type_xml == None:
+        return None
+    type_base = type_xml.text
+
+    parts = type_base.split(":")
+    if parts[0] == "xs":
+        if parts[1] == "string":
+            # Строка
+            return type_storage.get_string_type(0,True)
+        elif parts[1] == "decimal":
+            # Число
+            
+            # Сбор квалификаторов числа
+            qualifiers = type_obj.find("v8:NumberQualifiers", ns)
+            digits = qualifiers.find("v8:Digits", ns)
+            fraction_digits = qualifiers.find("v8:FractionDigits", ns)
+            allowed_sign = qualifiers.find("v8:AllowedSign", ns)
+
+            return type_storage.get_number_type(
+                digits.text,
+                fraction_digits,
+                allowed_sign,
+            )
+    
+    elif parts[0] == "cfg":
+        class_parts = parts[1].split(".")
+        if len(class_parts) == 2:
+            _class, name = class_parts
+            if _class == "DefinedType":
+                # Определяемый тип
+                return type_storage.get_defined_type(name)
+
+    # Не смогли определить тип
+    return type_storage.get_not_complex_type(type_base)
+
 # Загрузка реквизитов объекта
-def collect_attributes(configuration, obj, parent_node, ns):
+def collect_attributes(configuration, obj, parent_node, type_storage, ns):
     child_objects = obj.find("md:ChildObjects", ns)
     attributes = child_objects.findall("md:Attribute", ns)
     output = []
     for a in attributes:
         props = a.find("md:Properties", ns)
 
+        parsed_name = parse_string(props, "Name", ns)
+        parsed_type = parse_type(props, "Type", type_storage, ns)
+
         attribute = model.AttributeNode(
-            parse_string(props, "Name", ns),
+            parsed_name,
             parse_localized_string(configuration.store_lang.children, props, "Synonym", ns),
             parse_string(props, "Comment", ns),
             parent_node,
-            None,
+            parsed_type,
             parse_bool(props, "PasswordMode", ns),
         )
         output.append(attribute)
     return output
 
-
 # Загрузка объектов конфигурации
-def collect_objects(p, configuration, collection_name, mdo_name, items, parse_func, ns):
+def collect_objects(p, configuration, collection_name, mdo_name, items, parse_func, type_storage, ns):
     obj_dir = os.path.join(p, collection_name)
     collection = {}
     xml_props = {}
@@ -129,7 +179,7 @@ def collect_objects(p, configuration, collection_name, mdo_name, items, parse_fu
         mdo         = ET.parse(obj_path).getroot()
         obj         = mdo.find(f"md:{mdo_name}", ns)
         props       = obj.find("md:Properties", ns)
-        parsed_object = parse_func(configuration, obj_path, obj, props, ns)
+        parsed_object = parse_func(configuration, obj_path, obj, props, type_storage, ns)
         collection[parsed_object.name] = parsed_object
         xml_props[parsed_object.name] = props
 
@@ -167,7 +217,7 @@ def collect_languages(p, items, ns):
 
 
 # XML -> Подсистема
-def parse_func_Subsystem(configuration, obj_path, obj, props, ns):
+def parse_func_Subsystem(configuration, obj_path, obj, props, type_storage, ns):
     subsystem = model.SubsystemNode(
         parse_string(props, "Name", ns),
         parse_localized_string(configuration.store_lang.children, props, "Synonym", ns),
@@ -206,17 +256,17 @@ def parse_func_Subsystem(configuration, obj_path, obj, props, ns):
             "Subsystem",
             children_xml,
             parse_func_Subsystem,
+            type_storage,
             ns
         )
         for k in children:
             subsystem.children.append(children[k])
 
-
     return subsystem
 
 
 # XML -> Справочник
-def parse_func_Catalog(configuration, obj_path, obj, props, ns):
+def parse_func_Catalog(configuration, obj_path, obj, props, type_storage, ns):
     node = model.CatalogNode(
         parse_string(props, "Name", ns),
         parse_localized_string(configuration.store_lang.children, props, "Synonym", ns),
@@ -236,7 +286,7 @@ def parse_func_Catalog(configuration, obj_path, obj, props, ns):
         parse_bool(props, "CheckUnique", ns),
         parse_enum(props, "CodeSeries", ns, model.enums.CodeSeries),
     )
-    attributes = collect_attributes(configuration, obj, node, ns)
+    attributes = collect_attributes(configuration, obj, node, type_storage, ns)
     if len(attributes) != 0:
         node.store_attribute.add_bulk(attributes)
 
@@ -247,7 +297,7 @@ def parse_func_Catalog(configuration, obj_path, obj, props, ns):
 
 
 # XML -> Общий модуль
-def parse_func_CommonModule(configuration, obj_path, obj, props, ns):
+def parse_func_CommonModule(configuration, obj_path, obj, props, type_storage, ns):
     node = model.CommonModuleNode(
         parse_string(props, "Name", ns),
         parse_localized_string(configuration.store_lang.children, props, "Synonym", ns),
@@ -268,7 +318,7 @@ def parse_func_CommonModule(configuration, obj_path, obj, props, ns):
 
 
 # XML -> HTTP сервис
-def parse_func_HTTPService(configuration, obj_path, obj, props, ns):
+def parse_func_HTTPService(configuration, obj_path, obj, props, type_storage, ns):
     node = model.HTTPServiceNode(
         parse_string(props, "Name", ns),
         parse_localized_string(configuration.store_lang.children, props, "Synonym", ns),
@@ -281,6 +331,20 @@ def parse_func_HTTPService(configuration, obj_path, obj, props, ns):
     node.Module = model.LazySourceCode(get_module_path(obj_path), node, model.enums.SourceCodeType.MODULE)
 
     return node
+
+# XML -> Определяемый тип
+def parse_func_DefinedType(configuration, obj_path, obj, props, type_storage, ns):
+    parsed_type = parse_type(props, "Type", type_storage, ns)
+    parsed_name = parse_string(props, "Name", ns)
+    
+    type_storage.register_defined_type(parsed_name, parsed_type)
+    
+    return model.DefinedTypeNode(
+        parsed_name,
+        parse_localized_string(configuration.store_lang.children, props, "Synonym", ns),
+        parse_string(props, "Comment", ns),
+        parsed_type,
+    )
 
 # Строит модель конфигурации по выгрузке из XML файлов
 def xml_to_model(p):
@@ -300,10 +364,13 @@ def xml_to_model(p):
     props = conf.find("md:Properties", ns)
     root_children = conf.find("md:ChildObjects", ns)
 
-    # Загрузка языков
+    #========Загрузка языков========#
     languages_xml = get_dumped_objects(root_children, "Language", ns)
     languages = collect_languages(p, languages_xml, ns)
+    #========//Загрузка языков========#
 
+
+    #========Загрузка конфигурации========#
     configuration = model.RootNode(
         parse_string(props, "Name", ns),
         parse_localized_string(languages, props, "Synonym", ns),
@@ -334,11 +401,29 @@ def xml_to_model(p):
 
     for obj in languages:
         configuration.store_lang.append(obj)
-
+    
     # Язык по умолчанию
-    configuration.DefaultLanguage = parse_object(props, "DefaultLanguage", ns, configuration.store_lang)
+    configuration.DefaultLanguage = parse_object(props, "DefaultLanguage", ns, configuration.store_lang)    
+    #========//Загрузка конфигурации========#
 
-    # Загрузка справочников
+
+    #========Загрузка определяемых типов========#
+    defined_types_xml = get_dumped_objects(root_children, "DefinedType", ns)
+    defined_types, _ = collect_objects(
+        p, 
+        configuration,
+        "DefinedTypes",
+        "DefinedType",
+        defined_types_xml,
+        parse_func_DefinedType,
+        type_storage,
+        ns
+    )
+    configuration.store_defined_type.set_from_dict(defined_types)
+    #========//Загрузка определяемых типов========#
+
+
+    #========Загрузка справочников========#
     catalogs_xml = get_dumped_objects(root_children, "Catalog", ns)
     catalogs, catalogs_props = collect_objects(
         p,
@@ -347,12 +432,18 @@ def xml_to_model(p):
         "Catalog",
         catalogs_xml,
         parse_func_Catalog,
+        type_storage,
         ns
     )
+    # Загрузка владельцев для справочника
+    # Владельцами могут быть:
+    # - Планы обмена;
+    # - Справочники;
+    # - Планы видов характеристик;
+    # - Планы счетов;
+    # - Планы видов расчета.
     for obj_name in catalogs:
         obj = catalogs[obj_name]
-
-        # Загрузка владельцев для справочника
         obj.Owners = parse_multiple_objects(
             catalogs_props[obj_name],
             "Owners",
@@ -360,8 +451,10 @@ def xml_to_model(p):
             catalogs,
         )
     configuration.store_catalog.set_from_dict(catalogs)
+    #========//Загрузка справочников========#
 
-    # Загрузка общих модулей
+
+    #========Загрузка общих модулей========#
     common_modules_xml = get_dumped_objects(root_children, "CommonModule", ns)
     common_modules, _ = collect_objects(
         p,
@@ -370,11 +463,14 @@ def xml_to_model(p):
         "CommonModule",
         common_modules_xml,
         parse_func_CommonModule,
+        type_storage,
         ns
     )
     configuration.store_commonmodule.set_from_dict(common_modules)
+    #========//Загрузка общих модулей========#
 
-    # Загрузка HTTP сервисов
+
+    #========Загрузка HTTP сервисов========#
     http_services_xml = get_dumped_objects(root_children, "HTTPService", ns)
     http_services, _ = collect_objects(
         p,
@@ -383,11 +479,14 @@ def xml_to_model(p):
         "HTTPService",
         http_services_xml,
         parse_func_HTTPService,
+        type_storage,
         ns
     )
     configuration.store_http_service.set_from_dict(http_services)
+    #========//Загрузка HTTP сервисов========#
 
-    # Загрузка подсистем
+
+    #========Загрузка подсистем========#
     subsystems_xml = get_dumped_objects(root_children, "Subsystem", ns)
     subsystems, _ = collect_objects(
         p,
@@ -396,8 +495,10 @@ def xml_to_model(p):
         "Subsystem",
         subsystems_xml,
         parse_func_Subsystem,
+        type_storage,
         ns
     )
     configuration.store_subsystem.set_from_dict(subsystems)
+    #========//Загрузка подсистем========#
 
-    return configuration
+    return configuration, type_storage
