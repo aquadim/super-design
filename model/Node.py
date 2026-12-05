@@ -1,5 +1,6 @@
 from gi.repository import GObject
 import properties as p
+import uuid
 
 # Узел конфигурации
 class Node(GObject.Object):
@@ -9,12 +10,15 @@ class Node(GObject.Object):
 
     def __init__(self, id: str, Name, Synonym, Comment, node_type, children=[]):
         super().__init__()
-        self.id = id
-        self._Name = Name
-        self.Synonym = Synonym
-        self.Comment = Comment
-        self.node_type = node_type
-        self.children = children
+        self.id         = id
+        self._Name      = Name
+        self.Synonym    = Synonym
+        self.Comment    = Comment
+        self.node_type  = node_type
+        self.children   = children
+
+        # Используется в xml
+        self.uuid       = uuid.uuid4()
 
     @GObject.Property(type=str, default=None)
     def name(self):

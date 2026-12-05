@@ -1,6 +1,5 @@
 from enum import Enum
 
-
 def translate_enum(*args):
     translation = {}
     for i in range(1,len(args)):
@@ -9,7 +8,6 @@ def translate_enum(*args):
     if not args[0] in translation:
         return "..."
     return translation[args[0]]
-
 
 class NodeType(Enum):
     CONFIGURATION = 1
@@ -23,6 +21,7 @@ class NodeType(Enum):
     TABULAR_SECTION = 9
     HTTP_SERVICE = 10
     DEFINED_TYPE = 11
+    ENUM = 12
 
     def written(self):
         return translate_enum(
@@ -37,6 +36,31 @@ class NodeType(Enum):
             NodeType.TABULAR_SECTION, "Табличная часть",
             NodeType.HTTP_SERVICE, "HTTP-сервис",
             NodeType.DEFINED_TYPE, "Определяемый тип",
+            NodeType.ENUM, "Перечисление",
+        )
+    
+    def xml_mdo_name(self):
+        return translate_enum(
+            self,
+            NodeType.CONFIGURATION, "Configuration",
+            NodeType.LANGUAGE, "Language",
+            NodeType.CATALOG, "Catalog",
+            NodeType.SUBSYSTEM, "Subsystem",
+            NodeType.COMMONMODULE, "CommonModule",
+            NodeType.ATTRIBUTE, "Attribute",
+            NodeType.DOCUMENT, "Document",
+            NodeType.TABULAR_SECTION, "TabularSection",
+            NodeType.HTTP_SERVICE, "HTTPService",
+            NodeType.DEFINED_TYPE, "DefinedType",
+            NodeType.ENUM, "Enum",
+        )
+
+    def written_for_ref(self):
+        return translate_enum(
+            self,
+            NodeType.CATALOG, "СправочникСсылка",
+            NodeType.DOCUMENT, "ДокументСсылка",
+            NodeType.ENUM, "ПеречислениеСсылка",
         )
 
 class StorageType(Enum):
@@ -91,7 +115,7 @@ class DefaultRunMode(Enum):
             DefaultRunMode.ManagedApplication, "Управляемое приложение",
             DefaultRunMode.OrdinaryApplication, "Обычное приложение"
         )
-
+        
 
 class ConfigurationExtensionCompatibilityMode(Enum):
     Version8_5_4 = 0
@@ -199,4 +223,13 @@ class Use_DontUse_Auto(Enum):
             Use_DontUse_Auto.Use, "Использовать",
             Use_DontUse_Auto.DontUse, "Не использовать",
             Use_DontUse_Auto.AutoUse, "Использовать автоматически",
+        )
+
+class ChoiceFoldersAndItems(Enum):
+    Items = 0
+
+    def written(self):
+        return translate_enum(
+            self,
+            ChoiceFoldersAndItems.Items, "Элементы",
         )

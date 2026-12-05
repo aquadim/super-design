@@ -1,4 +1,4 @@
-example/
+test/
 __pycache__/
 *.compiled.ui
 resources.gresource

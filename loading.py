@@ -113,7 +113,8 @@ def parse_type(props_obj, tag_name, type_storage, ns):
     if type_xml == None:
         type_xml = type_obj.find("v8:TypeSet", ns)
     if type_xml == None:
-        return None
+        l.error("Не удалось найти тип")
+        return type_storage.get_not_complex_type("default")
     type_base = type_xml.text
 
     parts = type_base.split(":")
@@ -121,6 +122,7 @@ def parse_type(props_obj, tag_name, type_storage, ns):
         if parts[1] == "string":
             # Строка
             return type_storage.get_string_type(0,True)
+        
         elif parts[1] == "decimal":
             # Число
             
@@ -135,6 +137,15 @@ def parse_type(props_obj, tag_name, type_storage, ns):
                 fraction_digits,
                 allowed_sign,
             )
+
+        elif parts[1] == "dateTime":
+            # Дата/время
+
+            # Определение квалификаторов даты
+            qualifiers = type_obj.find("v8:DateQualifiers", ns)
+            kind = qualifiers.find("v8:DateFractions", ns).text
+            
+            return type_storage.get_datetime_type(kind)
     
     elif parts[0] == "cfg":
         class_parts = parts[1].split(".")
@@ -143,9 +154,22 @@ def parse_type(props_obj, tag_name, type_storage, ns):
             if _class == "DefinedType":
                 # Определяемый тип
                 return type_storage.get_defined_type(name)
+            elif _class == "CatalogRef":
+                # Ссылка на справочник
+                return type_storage.get_ref_type(model.enums.NodeType.CATALOG, name)
+            elif _class == "DocumentRef":
+                # ссылка на документ
+                return type_storage.get_ref_type(model.enums.NodeType.DOCUMENT, name)
+            elif _class == "EnumRef":
+                # ссылка на перечисление
+                return type_storage.get_ref_type(model.enums.NodeType.ENUM, name)
+            else:
+                # незагруженная ссылка
+                return type_storage.get_not_loaded_ref(_class)
 
     # Не смогли определить тип
-    return type_storage.get_not_complex_type(type_base)
+    type_obj = type_storage.get_not_complex_type(type_base)
+    return type_obj
 
 # Загрузка реквизитов объекта
 def collect_attributes(configuration, obj, parent_node, type_storage, ns):

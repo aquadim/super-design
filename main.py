@@ -22,7 +22,7 @@ class SuperDesign(Gtk.Application):
         Gio.resources_register(resource)
 
         # Сборка модели
-        self.configuration, self.type_storage = loading.xml_to_model(Path("/home/kor/code/super/example/"))
+        self.configuration, self.type_storage = loading.xml_to_model(Path("/home/kor/code/super/test/example-conf"))
 
         self.notebook = None
         self.connect("activate", self.on_activate)
@@ -34,7 +34,7 @@ class SuperDesign(Gtk.Application):
 
     # Действие выгрузки
     def action_export(self, action, param):
-        self.configuration.export(Path("./test-export"))
+        self.configuration.export(Path("./test/example-export"))
 
     # Загрузка приложения
     def do_startup(self):

@@ -4,10 +4,13 @@ from .xmltools import (
 	new_file,
 	tostring,
 	new_mdo_xml,
+	new_node,
+	add_properties_node,
 )
 from .enums import NodeType, StorageType
 from .Node import Node
 from .StoreNode import StoreNode
+from lxml import etree
 
 # Корневой узел конфигурации
 class RootNode(Node):
@@ -83,8 +86,21 @@ class RootNode(Node):
 		]
 
 	def export(self, dir_path):
-		ns = get_mdo_ns()
-		mdo = new_mdo_xml(ns)
-		content = tostring(mdo)
-		with new_file(dir_path, self.name) as f:
+		ns 		= get_mdo_ns()
+		mdo 	= new_mdo_xml(ns)
+
+		new_node(mdo, self)
+
+		internal_info 	= etree.SubElement(mdo, "InternalInfo")
+		props 			= add_properties_node(mdo)
+
+		# Заполнение свойств
+		for p in self.get_properties(self):
+			p.export(props, ns)
+		
+		# Configuration.xml
+		with new_file(dir_path, "Configuration") as f:	
+			content = tostring(mdo)
 			f.write(content)
+
+		print("export done")

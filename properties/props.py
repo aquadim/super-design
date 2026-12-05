@@ -4,6 +4,7 @@ from gi.repository import Gtk, GObject, Gio
 import widgets
 import model
 from widgets.Helpers import get_name_factory, create_gio_tree_model
+from lxml import etree
 
 # Текст с привязкой свойств GObject
 # Привязывается к GtkEntry
@@ -22,6 +23,9 @@ class BindText:
 
     def unbind(self):
         self.binding.unbind()
+
+    def export(self, props, ns):
+        etree.SubElement(props, "Name").text = self.value
 
 # Локализованная строка
 # Привязывается к контейнеру (GtkBox)
@@ -74,6 +78,14 @@ class Localised:
 
     def unbind(self):
         self.btn.disconnect(self.signal_id)
+    
+    def export(self, props, ns):
+        parent = etree.SubElement(props, self.prop_name)
+        langmap = getattr(self.obj, self.prop_name, {})
+        for language in langmap:
+            item = etree.SubElement(parent, "{http://v8.1c.ru/8.1/data/core}item", nsmap=ns)
+            etree.SubElement(item, "lang").text = language.LanguageCode
+            etree.SubElement(item, "content").text = langmap[language]
 
 # Просто текст
 # Привязывается к GtkEntry
@@ -96,9 +108,12 @@ class Text:
     def unbind(self):
         self.entry.disconnect(self.signal_id)
 
+    def export(self, props, ns):
+        etree.SubElement(props, self.prop_name).text = self.value
+
 # Исходный код
 # Привязывается к GtkButton
-class SourceCode():
+class SourceCode:
     def __init__(self, prop_name, obj, value):
         self.prop_name = prop_name
         self.obj = obj
@@ -114,6 +129,9 @@ class SourceCode():
 
     def unbind(self):
         self.btn.disconnect(self.signal_id)
+
+    def export(self, props, ns):
+        print("stub: export source code")
 
 # Перечисление
 # Пока никуда не привязывается
@@ -141,6 +159,9 @@ class Enum:
 
     def unbind(self):
         self.dropdown.disconnect(self.signal_id)
+
+    def export(self, props, ns):
+        etree.SubElement(props, self.prop_name).text = str(getattr(self.obj, self.prop_name))
 
 # Объект конфигурации
 class Object:
@@ -194,6 +215,9 @@ class Object:
 
     def unbind(self):
         self.btn.disconnect(self.signal_id)
+
+    def export(self, props, ns):
+        print("stub: export object")
 
 class ObjectsList:
     def __init__(self, prop_name, obj, value, storage_node):
@@ -400,7 +424,8 @@ class Attributes:
         w2.set_child(prop_view)
 
         # Привязка данных изначально выбранного реквизита
-        self.bind_properties_of_selected_attribute(self.value[0], app)
+        if len(self.value) > 0:
+            self.bind_properties_of_selected_attribute(self.value[0], app)
     
     def unbind(self):
         # Реализация не требуется
@@ -448,47 +473,19 @@ class ObjType:
         self.window.present()
     
     def bind(self, builder, app):
-        # Получение виджетов
-        # def on_clicked(src):
-        #     if self.window == None:
-        #         self.window = widgets.get_localised_string_editor(
-        #             getattr(self.obj, self.prop_name, {}),
-        #             app.configuration.store_lang,
-        #             self.is_big,
-        #             self.update_callback,
-        #             self.cancel_callback
-        #         )
-        #     self.window.present()
-
         box = builder.get_object(self.prop_name)
+        
         self.entry = box.get_first_child()
+        string_qualifiers = box.get_next_sibling()
+
         self.btn = self.entry.get_next_sibling()
-        
         self.set_entry_text(self.value.nice_name())
-        # self.signal_id = self.btn.connect("clicked", on_clicked)
-        # sw = box.get_first_child()
-        # self.column_view = sw.get_first_child()
-        # self.btn = sw.get_next_sibling()
-        
-        # # Создание колонки "Имя"
-        # col_name = Gtk.ColumnViewColumn(title="Имя", factory=get_name_factory(False))
-        # col_name.set_expand(True)
-        # self.column_view.append_column(col_name)
 
-        # # Данные
-        # self.display_data.splice(0,0,getattr(self.obj, self.prop_name))
-
-        # tree_model = Gtk.TreeListModel.new(
-        #     root = self.display_data,
-        #     passthrough = False,
-        #     autoexpand = True,
-        #     create_func = create_gio_tree_model,
-        #     user_data = None
-        # )
-        # selection = Gtk.SingleSelection(model=tree_model)
-        # self.column_view.set_model(selection)
-
-        # self.signal_id = self.btn.connect("clicked", self.on_clicked)
+        # Если это строка, отображаем строковые параметры
+        is_string = self.value.kind == model.typeinfo.TypeKind.STRING
+        print(is_string)
+        string_qualifiers.set_visible(is_string)
+        print(string_qualifiers)
     
     def unbind(self):
         pass

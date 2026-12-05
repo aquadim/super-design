@@ -6,6 +6,23 @@ import model
 def add_property(obj, name, value):
     etree.SubElement(obj, "property", attrib={"name": name}).text = value
 
+def grid_position(obj, col, row):
+    layout = etree.SubElement(obj, "layout")
+    add_property(layout, "column", str(col))
+    add_property(layout, "row", str(row))
+
+def qualifier_label(obj, label, col, row):
+    lbl_c = etree.SubElement(obj, "child")
+    lbl_o = etree.SubElement(
+        lbl_c,
+        "object",
+        attrib={"class": "GtkLabel"}
+    )
+    add_property(lbl_o, "label", label)
+    add_property(lbl_o, "justify", "left")
+    add_property(lbl_o, "halign", "start")
+    grid_position(lbl_o, col, row)
+
 def add_single_css_class(obj, class_name):
     style_o = etree.SubElement(obj, "style")
     etree.SubElement(style_o, "class", attrib={"name": class_name})
@@ -61,7 +78,7 @@ def entry_and_dots(label, bind, entry_is_always_inactive):
     etree.SubElement(btn_o, "property", attrib={"name": "label"}).text = "..."
     add_single_css_class(btn_o, "dotentry-b")
 
-    return child
+    return child, object
 
 def code(src, bind, column, row):
     btn_c = etree.Element("child")
@@ -234,6 +251,26 @@ def attributes():
 
     return child
 
+def type_selector(label, bind):
+    child, box = entry_and_dots(label, bind, True)
+
+    #---Квалификаторы строки---#
+    string_qualifiers_c = etree.SubElement(box, "child")
+    string_qualifiers_o = etree.SubElement(
+        string_qualifiers_c,
+        "object",
+        attrib={"class": "GtkGrid"}
+    )
+    add_property(string_qualifiers_o, "column-spacing", "8")
+    add_property(string_qualifiers_o, "row-spacing", "8")
+    # Подписи
+    qualifier_label(string_qualifiers_o, "Длина", 1, 1)
+    qualifier_label(string_qualifiers_o, "Допустимая длина", 1, 2)
+    qualifier_label(string_qualifiers_o, "Неограниченная длина", 1, 3)
+
+
+    return child
+
 def main():
     files = os.listdir("./ui/properties/")
     for f in files:
@@ -258,7 +295,7 @@ def main():
 
             elif slot_type == "localised":
                 # Локализованная строка
-                to_replace = entry_and_dots(s.get("label"), s.get("bind"), False)
+                to_replace, _ = entry_and_dots(s.get("label"), s.get("bind"), False)
 
             elif slot_type == "code":
                 # Код
@@ -268,9 +305,12 @@ def main():
                 # Перечисление
                 to_replace = enum(s.get("label"), s.get("src"), s.get("bind"))
             
-            elif slot_type == "object" or slot_type == "type":
+            elif slot_type == "object":
                 # Объект конфигурации
-                to_replace = entry_and_dots(s.get("label"), s.get("bind"), True)
+                to_replace, _ = entry_and_dots(s.get("label"), s.get("bind"), True)
+            
+            elif slot_type == "type":
+                to_replace = type_selector(s.get("label"), s.get("bind"))
             
             elif slot_type == "objects-list":
                 # Список объектов

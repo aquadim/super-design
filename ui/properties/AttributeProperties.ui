@@ -13,6 +13,10 @@
 			<slot type="type" label="Тип объекта" bind="Type"/>
 		</section-frame>
 
+		<section-frame tab-name="Использование">
+			<slot type="enum" src="ChoiceFoldersAndItems" label="Использование" bind="ChoiceFoldersAndItems"/>
+		</section-frame>
+
 		<section-frame tab-name="Представление">
 			<slot type="bool" label="Режим пароля" bind="PasswordMode"/>
 		</section-frame>
