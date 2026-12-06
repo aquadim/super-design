@@ -161,7 +161,7 @@ class Enum:
         self.dropdown.disconnect(self.signal_id)
 
     def export(self, props, ns):
-        etree.SubElement(props, self.prop_name).text = str(getattr(self.obj, self.prop_name))
+        etree.SubElement(props, self.prop_name).text = getattr(self.obj, self.prop_name).name
 
 # Объект конфигурации
 class Object:
